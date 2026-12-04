@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minecraft: Gece Nöbeti</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #07090e;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #06080d;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            cursor: crosshair;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.98);
+        }
+
+        /* Üst HUD Çubuğu */
+        #top-hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 15;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mc-panel {
+            background: rgba(18, 20, 26, 0.86);
+            border: 3px solid #555555;
+            box-shadow: inset 3px 3px 0px #888888, inset -3px -3px 0px #222222, 0 4px 12px rgba(0,0,0,0.8);
+            padding: 9px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+            line-height: 1.6;
+            text-shadow: 2px 2px 0px #000;
+            pointer-events: auto;
+        }
+
+        .hud-right-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .wave-badge {
+            color: #ffaa00;
+            font-size: 11px;
+        }
+
+        .theme-tag {
+            display: inline-block;
+            font-size: 8px;
+            padding: 2px 6px;
+            margin-top: 3px;
+            border-radius: 2px;
+            background: rgba(46, 204, 113, 0.22);
+            border: 1px solid #2ecc71;
+            color: #7dffb3;
+        }
+
+        .time-bar-container {
+            width: 170px;
+            height: 10px;
+            background: #111;
+            border: 2px solid #555;
+            margin-top: 6px;
+            position: relative;
+        }
+
+        #night-progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2ecc71, #ffaa00);
+            transition: width 0.2s linear;
+        }
+
+        /* Sağ Üst Duraklatma ve Tüccar Butonları */
+        .icon-btn {
+            background: #6b6b6b;
+            color: #fff;
+            border: 3px solid #111;
+            box-shadow: inset 3px 3px 0 #a8a8a8, inset -3px -3px 0 #3a3a3a, 0 4px 8px rgba(0,0,0,0.7);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            padding: 10px 12px;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #000;
+            transition: transform 0.08s, background 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn:hover {
+            background: #5b8731;
+            box-shadow: inset 3px 3px 0 #88c44d, inset -3px -3px 0 #37541b;
+            color: #ffffa0;
+        }
+
+        .icon-btn:active {
+            transform: translateY(2px);
+        }
+
+        .merchant-btn {
+            background: #1f7a4c;
+            box-shadow: inset 3px 3px 0 #45b87d, inset -3px -3px 0 #11472c, 0 4px 8px rgba(0,0,0,0.7);
+        }
+
+        /* Alt Hotbar ve XP */
+        #bottom-hud {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        #xp-bar {
+            width: 100%;
+            height: 7px;
+            background: #1a1a1a;
+            border: 2px solid #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #xp-fill {
+            height: 100%;
+            width: 0%;
+            background: #7cfc00;
+            box-shadow: inset 0 2px 0 #b8ff70;
+            transition: width 0.2s;
+        }
+
+        #hotbar {
+            display: flex;
+            background: #8b8b8b;
+            border: 3px solid #2b2b2b;
+            box-shadow: inset 3px 3px 0 #c6c6c6, inset -3px -3px 0 #555555, 0 6px 15px rgba(0,0,0,0.85);
+            padding: 3px;
+            gap: 4px;
+            pointer-events: auto;
+        }
+
+        .hotbar-slot {
+            width: 50px;
+            height: 50px;
+            background: #8b8b8b;
+            border: 3px solid #373737;
+            box-shadow: inset 3px 3px 0 #555555, inset -2px -2px 0 #c6c6c6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .hotbar-slot.active {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px #000, inset 0 0 8px rgba(255,255,255,0.45);
+            transform: scale(1.05);
+            z-index: 2;
+        }
+
+        .slot-count {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 9px;
+            color: #fff;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .slot-key {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 8px;
+            color: #e0e0e0;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        /* Modal & Overlay Ekranları */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 10, 14, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 18px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .modal-box {
+            background: #2b2b30;
+            border: 4px solid #000;
+            box-shadow: inset 4px 4px 0 #666, inset -4px -4px 0 #1a1a1a, 0 12px 35px rgba(0,0,0,0.9);
+            padding: 22px;
+            max-width: 780px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        .mc-title {
+            font-size: clamp(18px, 3.5vw, 34px);
+            color: #ffaa00;
+            text-shadow: 4px 4px 0px #3f2200, 0 0 20px rgba(255, 170, 0, 0.45);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .mc-subtitle {
+            font-size: clamp(9px, 1.4vw, 12px);
+            color: #d8e6dc;
+            max-width: 680px;
+            line-height: 1.8;
+            margin: 0 auto 20px auto;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .mc-btn {
+            background: #727272;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            padding: 13px 22px;
+            border: 4px solid #000000;
+            box-shadow: inset 4px 4px 0px #aaaaaa, inset -4px -4px 0px #444444;
+            cursor: pointer;
+            text-shadow: 2px 2px 0px #222222;
+            transition: transform 0.08s, background 0.1s;
+            margin: 5px;
+        }
+
+        .mc-btn:hover {
+            background: #5b8731;
+            box-shadow: inset 4px 4px 0px #88c44d, inset -4px -4px 0px #37541b;
+            color: #ffffa0;
+        }
+
+        .mc-btn:active {
+            transform: translateY(2px);
+        }
+
+        .mc-btn.danger {
+            background: #8a2c2c;
+            box-shadow: inset 4px 4px 0px #c45252, inset -4px -4px 0px #4d1414;
+        }
+        .mc-btn.danger:hover {
+            background: #a83232;
+        }
+
+        .mc-btn.emerald {
+            background: #1f7a4c;
+            box-shadow: inset 4px 4px 0px #48b87e, inset -4px -4px 0px #0f4228;
+        }
+        .mc-btn.emerald:hover {
+            background: #27995f;
+        }
+
+        /* Ayarlar Menüsü Özel Stilleri */
+        .settings-row {
+            background: #1e1e24;
+            border: 3px solid #444;
+            padding: 14px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .settings-label {
+            font-size: 11px;
+            color: #ffaa00;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Hassasiyet Sağa-Sola Yön Tuşu & Sürgüsü */
+        .sens-controller {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .dir-arrow-btn {
+            width: 44px;
+            height: 40px;
+            background: #555;
+            border: 3px solid #000;
+            box-shadow: inset 2px 2px 0 #999, inset -2px -2px 0 #222;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dir-arrow-btn:hover {
+            background: #5b8731;
+            color: #ffff55;
+        }
+
+        .dir-arrow-btn:active {
+            transform: scale(0.95);
+        }
+
+        .sens-track {
+            flex: 1;
+            height: 36px;
+            background: #111;
+            border: 3px solid #555;
+            position: relative;
+            cursor: ew-resize;
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
+        }
+
+        .sens-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, #2ecc71, #f1c40f, #e74c3c);
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .sens-thumb {
+            position: absolute;
+            width: 24px;
+            height: 28px;
+            background: #ffaa00;
+            border: 3px solid #000;
+            box-shadow: inset 2px 2px 0 #ffe082;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        .option-pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pill-btn {
+            background: #3a3a44;
+            color: #ccc;
+            border: 3px solid #111;
+            padding: 9px 12px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            cursor: pointer;
+        }
+
+        .pill-btn.selected {
+            background: #2ecc71;
+            color: #000;
+            border-color: #fff;
+        }
+
+        /* Bölüm Seçme Izgarası (30 Bölüm - 3 Tema) */
+        .theme-section {
+            margin-bottom: 18px;
+            padding: 12px;
+            border: 3px solid #444;
+            background: rgba(16, 18, 24, 0.85);
+            text-align: left;
+        }
+
+        .theme-section-title {
+            font-size: 11px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .level-btn {
+            background: #444;
+            color: #fff;
+            border: 3px solid #000;
+            box-shadow: inset 2px 2px 0 #777, inset -2px -2px 0 #222;
+            padding: 10px 4px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .level-btn:hover {
+            transform: translateY(-2px);
+            border-color: #ffff55;
+        }
+
+        .level-btn.boss {
+            background: #7a2323;
+            box-shadow: inset 2px 2px 0 #c94b4b, inset -2px -2px 0 #3d0c0c;
+            color: #ffdd55;
+        }
+
+        .level-btn.active-lvl {
+            outline: 3px solid #55ff55;
+        }
+
+        /* Tüccar Mağazası */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+            text-align: left;
+        }
+
+        .shop-card {
+            background: #1e1e24;
+            border: 3px solid #4a4a55;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 9px;
+            line-height: 1.5;
+        }
+
+        .shop-card h4 {
+            color: #55ff55;
+            font-size: 10px;
+        }
+
+        /* Bildirim */
+        #toast-msg {
+            position: absolute;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 14, 18, 0.88);
+            border: 2px solid #2ecc71;
+            color: #ffff66;
+            padding: 8px 16px;
+            font-size: 10px;
+            border-radius: 4px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s;
+            z-index: 30;
+            text-shadow: 2px 2px 0 #000;
+            white-space: nowrap;
+        }
+
+        /* Mobil Kontroller */
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 92px;
+            left: 12px;
+            right: 12px;
+            justify-content: space-between;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .touch-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 42px);
+            grid-template-rows: repeat(3, 42px);
+            gap: 4px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            background: rgba(139, 139, 139, 0.65);
+            border: 2px solid #222;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .action-pad {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            padding: 10px 12px;
+            font-size: 9px;
+        }
+
+        @media (max-width: 768px) {
+            #mobile-controls { display: flex; }
+            .hotbar-slot { width: 42px; height: 42px; }
+            .mc-panel { font-size: 8px; padding: 6px 8px; }
+            .level-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Üst HUD -->
+    <div id="top-hud">
+        <div class="mc-panel">
+            <div class="wave-badge" id="wave-display">BÖLÜM 1 / 30</div>
+            <div class="theme-tag" id="theme-badge">🌲 ZÜMRÜT ORMAN</div>
+            <div id="enemies-left" style="color:#ccc; margin-top:4px;">Düşman: 0</div>
+            <div class="time-bar-container">
+                <div id="night-progress"></div>
+            </div>
+        </div>
+
+        <div class="hud-right-group">
+            <div class="mc-panel" style="text-align: right;">
+                <div style="color:#55ff88;">💎 ZÜMRÜT: <span id="emerald-display">0</span></div>
+                <div style="color:#ffaa00; margin-top:3px;">🏠 KULÜBE: <span id="cabin-hp-display">%100</span></div>
+                <div style="color:#88ff88; font-size:8px; margin-top:3px;" id="campfire-buff"></div>
+            </div>
+
+            <button class="icon-btn merchant-btn" onclick="toggleMerchant()" title="Tüccar & Üs (B)">
+                💎 <span data-i18n="shopBtn">TÜCCAR (B)</span>
+            </button>
+
+            <button class="icon-btn" onclick="togglePause()" title="Duraklat (ESC)">
+                ⏸
+            </button>
+        </div>
+    </div>
+
+    <div id="toast-msg">Bildirim</div>
+
+    <!-- Alt Hotbar -->
+    <div id="bottom-hud">
+        <div id="xp-bar"><div id="xp-fill"></div></div>
+        <div id="hotbar">
+            <div class="hotbar-slot active" data-slot="0" onclick="selectSlot(0)">
+                <span class="slot-key">1</span>
+                <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="12" y="1" width="3" height="3" fill="#ffffff"/>
+                    <rect x="11" y="2" width="3" height="3" fill="#55ffff"/>
+                    <rect x="9" y="4" width="3" height="3" fill="#d8d8d8"/>
+                    <rect x="7" y="6" width="3" height="3" fill="#b8b8b8"/>
+                    <rect x="5" y="8" width="3" height="3" fill="#b8b8b8"/>
+                    <rect x="3" y="7" width="2" height="2" fill="#555555"/>
+                    <rect x="7" y="11" width="2" height="2" fill="#555555"/>
+                    <rect x="4" y="9" width="3" height="3" fill="#6b4423"/>
+                    <rect x="2" y="11" width="3" height="3" fill="#6b4423"/>
+                </svg>
+            </div>
+            <div class="hotbar-slot" data-slot="1" onclick="selectSlot(1)">
+                <span class="slot-key">2</span>
+                <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="3" y="6" width="10" height="5" fill="#c6862e"/>
+                    <rect x="4" y="5" width="8" height="2" fill="#e5a94c"/>
+                    <rect x="2" y="7" width="12" height="3" fill="#9c6319"/>
+                </svg>
+                <span class="slot-count" id="bread-count">3</span>
+            </div>
+            <div class="hotbar-slot" data-slot="2" onclick="selectSlot(2)">
+                <span class="slot-key">3</span>
+                <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="3" y="2" width="3" height="12" fill="#9c7a46"/>
+                    <rect x="10" y="2" width="3" height="12" fill="#9c7a46"/>
+                    <rect x="2" y="5" width="12" height="2" fill="#b8945a"/>
+                    <rect x="2" y="10" width="12" height="2" fill="#7d6034"/>
+                </svg>
+                <span class="slot-count" id="wood-count">8</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobil Kontroller -->
+    <div id="mobile-controls">
+        <div class="touch-pad">
+            <div></div>
+            <button class="touch-btn" id="btn-up">W</button>
+            <div></div>
+            <button class="touch-btn" id="btn-left">A</button>
+            <button class="touch-btn" id="btn-down">S</button>
+            <button class="touch-btn" id="btn-right">D</button>
+        </div>
+        <div class="action-pad">
+            <button class="touch-btn action-btn" style="background:rgba(180,50,50,0.85);" id="btn-attack">⚔️</button>
+            <button class="touch-btn action-btn" style="background:rgba(198,134,46,0.85);" id="btn-eat">🍞</button>
+            <button class="touch-btn action-btn" style="background:rgba(125,96,52,0.85);" id="btn-repair">🪵</button>
+        </div>
+    </div>
+
+    <!-- ANA MENÜ EKRANI -->
+    <div id="start-screen" class="overlay-screen">
+        <h1 class="mc-title">MINECRAFT:<br><span data-i18n="gameTitleSub">GECE NÖBETİ</span></h1>
+        <p class="mc-subtitle" data-i18n="startDesc">
+            30 Bölümlük destansı savunma! Zümrüt Orman'dan Dondurucu Buzul'a ve Kızıl Nether'e kadar üssünü koru, ganimetlerini zümrüte çevir ve güçlen.
+        </p>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom: 16px;">
+            <button class="mc-btn emerald" onclick="startGame(currentLevel)" data-i18n="startBtn">▶ NÖBETE BAŞLA</button>
+            <button class="mc-btn" onclick="openLevelSelect()" data-i18n="selectLevelBtn">🗺️ BÖLÜM SEÇ (1-30)</button>
+            <button class="mc-btn" onclick="openSettings()" data-i18n="settingsBtn">⚙️ AYARLAR</button>
+        </div>
+
+        <div class="mc-panel" style="max-width: 650px; font-size: 9px; color: #b8e6c8;">
+            [WASD] Hareket • [SOL TIK / SPACE] Kılıç • [E] Ekmek Ye • [F / SAĞ TIK] Çit Onar • [B] Köylü Tüccar • [ESC] Duraklat
+        </div>
+    </div>
+
+    <!-- DURAKLATMA MENÜSÜ (İstenen 3 Seçenek) -->
+    <div id="pause-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box" style="max-width: 440px;">
+            <h2 class="mc-title" style="font-size: 22px;" data-i18n="pausedTitle">OYUN DURAKLATILDI</h2>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                <button class="mc-btn emerald" id="sound-toggle-btn" onclick="toggleSound()">
+                    🔊 SES: AÇIK
+                </button>
+                <button class="mc-btn" onclick="openSettings()" data-i18n="settingsBtn">
+                    ⚙️ AYARLAR
+                </button>
+                <button class="mc-btn danger" onclick="quitToMenu()" data-i18n="quitBtn">
+                    🚪 OYUNDAN ÇIK
+                </button>
+                <button class="mc-btn" style="margin-top:8px; font-size:10px;" onclick="togglePause()" data-i18n="resumeBtn">
+                    ▶ DEVAM ET
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AYARLAR MENÜSÜ -->
+    <div id="settings-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box">
+            <h2 class="mc-title" style="font-size: 20px;" data-i18n="settingsTitle">⚙️ AYARLAR</h2>
+
+            <!-- 1. Hassasiyet Ayarı (0.01 - 10.00 + Sağa Sola Yön Kontrolü) -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="sensLabel">HASSASİYET (NİŞAN / HAREKET)</span>
+                    <span id="sens-value-display" style="color:#55ff55; font-size:13px;">1.00</span>
+                </div>
+                <div class="sens-controller">
+                    <button class="dir-arrow-btn" id="sens-left-btn" title="Sola (Azalt)">◀</button>
+                    <div class="sens-track" id="sens-track">
+                        <div class="sens-fill" id="sens-fill"></div>
+                        <div class="sens-thumb" id="sens-thumb"></div>
+                    </div>
+                    <button class="dir-arrow-btn" id="sens-right-btn" title="Sağa (Artır)">▶</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:8px; color:#888; margin-top:6px;">
+                    <span>0.01 (SOL)</span>
+                    <span data-i18n="sensHint">Yön tuşuna bas veya çubuğu sağa/sola sürükle</span>
+                    <span>10.00 (SAĞ)</span>
+                </div>
+            </div>
+
+            <!-- 2. Çözünürlük Ayarı -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="resLabel">ÇÖZÜNÜRLÜK</span>
+                    <span id="res-current-label" style="color:#55ffff;">1280x820</span>
+                </div>
+                <div class="option-pill-group" id="res-options">
+                    <button class="pill-btn" data-res="640x410" onclick="setResolution(640, 410, this)">640x410 (Düşük)</button>
+                    <button class="pill-btn" data-res="960x615" onclick="setResolution(960, 615, this)">960x615 (Orta)</button>
+                    <button class="pill-btn selected" data-res="1280x820" onclick="setResolution(1280, 820, this)">1280x820 (Yüksek)</button>
+                    <button class="pill-btn" data-res="1600x1025" onclick="setResolution(1600, 1025, this)">1600x1025 (Ultra)</button>
+                </div>
+            </div>
+
+            <!-- 3. Dil Değiştirme -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="langLabel">DİL / LANGUAGE</span>
+                </div>
+                <div class="option-pill-group">
+                    <button class="pill-btn selected" id="lang-tr-btn" onclick="setLanguage('tr')">🇹🇷 TÜRKÇE</button>
+                    <button class="pill-btn" id="lang-en-btn" onclick="setLanguage('en')">🇬🇧 ENGLISH</button>
+                </div>
+            </div>
+
+            <!-- 4. Bölüm Seçme Ekranı Erişimi -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="levelSelectSettingLabel">BÖLÜM SEÇİMİ (30 BÖLÜM / 3 TEMA)</span>
+                </div>
+                <button class="mc-btn emerald" style="width:100%; margin:0;" onclick="openLevelSelect()" data-i18n="openLevelSelectBtn">
+                    🗺️ BÖLÜM SEÇME EKRANINI AÇ (1 - 30)
+                </button>
+            </div>
+
+            <button class="mc-btn" onclick="closeSettings()" data-i18n="backBtn">✔ TAMAM / GERİ</button>
+        </div>
+    </div>
+
+    <!-- BÖLÜM SEÇME EKRANI (1 - 30) -->
+    <div id="level-select-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box">
+            <h2 class="mc-title" style="font-size: 20px;" data-i18n="levelSelectTitle">🗺️ BÖLÜM SEÇİMİ (1 - 30)</h2>
+            <p class="mc-subtitle" style="margin-bottom: 14px;" data-i18n="levelSelectSub">
+                Her 10 bölümde yeni bir biyom teması açılır. İstediğin bölümü seçip doğrudan başlayabilirsin!
+            </p>
+            <div id="level-themes-container"></div>
+            <button class="mc-btn" onclick="closeLevelSelect()" data-i18n="closeBtn">✖ KAPAT</button>
+        </div>
+    </div>
+
+    <!-- BÖLÜM TAMAMLANDI / DİNLENME EKRANI -->
+    <div id="level-complete-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box" style="max-width: 520px;">
+            <h2 class="mc-title" style="font-size: 20px; color: #55ff55;" id="lvl-complete-title">✅ GÜN 1 TAMAMLANDI!</h2>
+            <p class="mc-subtitle" id="lvl-complete-desc" style="margin-bottom: 14px;">
+                Sahadaki tüm ganimetler toplandı, canların ve kulübe tamamen yenilendi!
+            </p>
+            <div class="mc-panel" style="margin-bottom: 18px; text-align: left; color: #e2e8f0; line-height: 2;">
+                <div style="color:#ffaa00; text-align:center; margin-bottom:6px; border-bottom:2px solid #444; padding-bottom:4px;">📊 GÜNÜN İSTATİSTİKLERİ</div>
+                <div>⚔️ Yenilen Yaratık: <span id="stat-kills" style="color:#55ff55; float:right;">0</span></div>
+                <div>📦 Toplanan Ganimet: <span id="stat-loot" style="color:#facc15; float:right;">0</span></div>
+                <div>💎 Kazanılan / Toplam Zümrüt: <span id="lvl-complete-emeralds" style="color:#55ff88; float:right;">0</span></div>
+                <div>❤️ Sağlık & Kulübe Durumu: <span style="color:#55ff55; float:right;">%100 YENİLENDİ</span></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="mc-btn emerald" onclick="proceedToNextLevel()" id="next-level-btn">
+                    ▶ SONRAKİ BÖLÜME GEÇ
+                </button>
+                <button class="mc-btn" onclick="openMerchantFromLevelComplete()">
+                    💎 KÖYLÜ TÜCCAR / ÜS GELİŞTİR
+                </button>
+                <button class="mc-btn danger" onclick="quitToMenu()">
+                    🏠 ANA MENÜYE DÖN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KÖYLÜ TÜCCAR & ÜS GELİŞTİRME MAĞAZASI -->
+    <div id="merchant-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box">
+            <h2 class="mc-title" style="font-size: 18px; color:#55ff88;">💎 KÖYLÜ TÜCCAR & ÜS ATÖLYESİ</h2>
+            <div style="font-size: 11px; color: #ffff55; margin-bottom: 12px;">
+                MEVCUT ZÜMRÜT: <span id="shop-emeralds">0</span> 💎
+            </div>
+
+            <!-- Ganimet Satış Alanı -->
+            <div class="settings-row" style="margin-bottom: 12px;">
+                <div class="settings-label">
+                    <span>📦 GANİMETLERİNİ SAT</span>
+                    <button class="pill-btn selected" onclick="sellAllLoot()">TÜMÜNÜ SAT</button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:9px;" id="loot-sell-list"></div>
+            </div>
+
+            <!-- Üs & Ekipman Geliştirmeleri -->
+            <div class="shop-grid" id="upgrades-list"></div>
+
+            <button class="mc-btn" style="margin-top:16px;" onclick="toggleMerchant()">▶ SAVAŞA DÖN (B)</button>
+        </div>
+    </div>
+
+    <!-- OYUN SONU EKRANI -->
+    <div id="gameover-screen" class="overlay-screen" style="display: none;">
+        <h1 class="mc-title" id="gameover-title" style="color: #ff4444;">ÖLDÜN!</h1>
+        <p class="mc-subtitle" id="gameover-desc">Gece yaratıkları savunmanı aştı...</p>
+        <div class="mc-panel" style="margin-bottom: 20px; min-width: 280px;">
+            <div>BÖLÜM: <span id="final-wave" style="color:#ffaa00;">1 / 30</span></div>
+            <div style="margin-top:8px;">YENİLEN YARATIK: <span id="final-kills" style="color:#55ff55;">0</span></div>
+            <div style="margin-top:8px;">TOPLAM SKOR: <span id="final-score" style="color:#55ffff;">0</span></div>
+        </div>
+        <div>
+            <button class="mc-btn emerald" onclick="startGame(currentLevel)">🔄 BÖLÜMÜ TEKRARLA</button>
+            <button class="mc-btn" onclick="quitToMenu()">🏠 ANA MENÜ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * MINECRAFT: GECE NÖBETİ (30 BÖLÜM & ZÜMRÜT ORMAN ARKA PLANI)
+ * - Bölüm 1-10: Zümrüt Orman (Kullanıcının paylaştığı zümrüt orman & turkuaz dere illüstrasyonu)
+ * - Bölüm 11-20: Dondurucu Buzul (Yeni arka plan görseli için hazır slot)
+ * - Bölüm 21-30: Kızıl Nether Kalesi (Yeni arka plan görseli için hazır slot)
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Çoklu Dil Sözlüğü (Türkçe / English)
+let currentLang = 'tr';
+const I18N = {
+    tr: {
+        gameTitleSub: 'GECE NÖBETİ',
+        startDesc: '30 Bölümlük destansı savunma! Zümrüt Orman\'dan Dondurucu Buzul\'a ve Kızıl Nether\'e kadar üssünü koru, ganimetlerini zümrüte çevir ve güçlen.',
+        startBtn: '▶ NÖBETE BAŞLA',
+        selectLevelBtn: '🗺️ BÖLÜM SEÇ (1-30)',
+        settingsBtn: '⚙️ AYARLAR',
+        pausedTitle: 'OYUN DURAKLATILDI',
+        soundOn: '🔊 SES: AÇIK',
+        soundOff: '🔇 SES: KAPALI',
+        quitBtn: '🚪 OYUNDAN ÇIK',
+        resumeBtn: '▶ DEVAM ET',
+        settingsTitle: '⚙️ AYARLAR',
+        sensLabel: 'HASSASİYET',
+        sensHint: 'Yön tuşuna bas veya çubuğu sağa/sola sürükle',
+        resLabel: 'ÇÖZÜNÜRLÜK',
+        langLabel: 'DİL / LANGUAGE',
+        levelSelectSettingLabel: 'BÖLÜM SEÇİMİ (30 BÖLÜM / 3 TEMA)',
+        openLevelSelectBtn: '🗺️ BÖLÜM SEÇME EKRANINI AÇ (1 - 30)',
+        backBtn: '✔ TAMAM / GERİ',
+        levelSelectTitle: '🗺️ BÖLÜM SEÇİMİ (1 - 30)',
+        levelSelectSub: 'Her 10 bölümde yeni bir biyom teması açılır. İstediğin bölümü seçip başlayabilirsin!',
+        closeBtn: '✖ KAPAT',
+        shopBtn: 'TÜCCAR (B)',
+        levelWord: 'BÖLÜM',
+        enemiesWord: 'Düşman',
+        cabinWord: 'KULÜBE',
+        emeraldWord: 'ZÜMRÜT',
+        themeForest: '🌲 ZÜMRÜT ORMAN (1-10)',
+        themeIce: '❄️ DONDURUCU BUZUL (11-20)',
+        themeNether: '🔥 KIZIL NETHER (21-30)'
+    },
+    en: {
+        gameTitleSub: 'NIGHT WATCH',
+        startDesc: '30-Level epic defense! Defend your cabin from Emerald Forest to Freezing Glacier and Crimson Nether, sell loot for emeralds, and upgrade your base.',
+        startBtn: '▶ START WATCH',
+        selectLevelBtn: '🗺️ SELECT LEVEL (1-30)',
+        settingsBtn: '⚙️ SETTINGS',
+        pausedTitle: 'GAME PAUSED',
+        soundOn: '🔊 SOUND: ON',
+        soundOff: '🔇 SOUND: OFF',
+        quitBtn: '🚪 QUIT GAME',
+        resumeBtn: '▶ RESUME',
+        settingsTitle: '⚙️ SETTINGS',
+        sensLabel: 'SENSITIVITY',
+        sensHint: 'Use directional arrows or drag bar left/right',
+        resLabel: 'RESOLUTION',
+        langLabel: 'LANGUAGE / DİL',
+        levelSelectSettingLabel: 'LEVEL SELECT (30 LEVELS / 3 THEMES)',
+        openLevelSelectBtn: '🗺️ OPEN LEVEL SELECT SCREEN (1 - 30)',
+        backBtn: '✔ DONE / BACK',
+        levelSelectTitle: '🗺️ LEVEL SELECT (1 - 30)',
+        levelSelectSub: 'A new biome theme unlocks every 10 levels. Pick any level to jump right in!',
+        closeBtn: '✖ CLOSE',
+        shopBtn: 'MERCHANT (B)',
+        levelWord: 'LEVEL',
+        enemiesWord: 'Enemies',
+        cabinWord: 'CABIN',
+        emeraldWord: 'EMERALDS',
+        themeForest: '🌲 EMERALD FOREST (1-10)',
+        themeIce: '❄️ FREEZING GLACIER (11-20)',
+        themeNether: '🔥 CRIMSON NETHER (21-30)'
+    }
+};
+
+function setLanguage(lang) {
+    currentLang = lang;
+    document.getElementById('lang-tr-btn').classList.toggle('selected', lang === 'tr');
+    document.getElementById('lang-en-btn').classList.toggle('selected', lang === 'en');
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) {
+            el.textContent = I18N[lang][key];
+        }
+    });
+    updateSoundBtnText();
+    renderLevelSelectGrid();
+    updateTopHUD();
+}
+
+// Ses Motoru
+let soundEnabled = true;
+const AudioEngine = {
+    ctx: null,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+    playTone(freq, type, duration, vol = 0.14, slideTo = null) {
+        if (!soundEnabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+    },
+    swordSwing() { this.playTone(320, 'triangle', 0.14, 0.18, 90); },
+    hitEnemy() { this.playTone(160, 'square', 0.1, 0.15, 60); },
+    playerHurt() { this.playTone(140, 'sawtooth', 0.22, 0.24, 45); },
+    eatBread() {
+        this.playTone(380, 'square', 0.08, 0.12, 480);
+        setTimeout(() => this.playTone(440, 'square', 0.09, 0.12, 540), 90);
+    },
+    placeWood() { this.playTone(210, 'triangle', 0.12, 0.18, 130); },
+    bowShoot() { this.playTone(520, 'triangle', 0.15, 0.12, 180); },
+    emeraldGain() { this.playTone(680, 'sine', 0.14, 0.16, 980); },
+    creeperHiss() {
+        if (!soundEnabled || !this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 0.5;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 2800;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+    },
+    explosion() { this.playTone(95, 'sawtooth', 0.45, 0.34, 22); }
+};
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    updateSoundBtnText();
+}
+
+function updateSoundBtnText() {
+    const btn = document.getElementById('sound-toggle-btn');
+    if (btn) {
+        btn.textContent = soundEnabled ? I18N[currentLang].soundOn : I18N[currentLang].soundOff;
+    }
+}
+
+// Hassasiyet Ayarı (0.01 - 10.00) & Yön Tuşu Kontrolü
+let sensitivity = 1.00;
+function setSensitivity(val) {
+    sensitivity = Math.max(0.01, Math.min(10.00, Number(val)));
+    document.getElementById('sens-value-display').textContent = sensitivity.toFixed(2);
+    const pct = ((sensitivity - 0.01) / (10.00 - 0.01)) * 100;
+    document.getElementById('sens-fill').style.width = pct + '%';
+    document.getElementById('sens-thumb').style.left = pct + '%';
+}
+
+function initSensitivityControls() {
+    const track = document.getElementById('sens-track');
+    const leftBtn = document.getElementById('sens-left-btn');
+    const rightBtn = document.getElementById('sens-right-btn');
+
+    leftBtn.addEventListener('click', () => {
+        const step = sensitivity <= 0.2 ? 0.01 : 0.25;
+        setSensitivity((sensitivity - step).toFixed(2));
+    });
+
+    rightBtn.addEventListener('click', () => {
+        const step = sensitivity < 0.2 ? 0.01 : 0.25;
+        setSensitivity((sensitivity + step).toFixed(2));
+    });
+
+    let dragging = false;
+    function updateFromClientX(clientX) {
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const val = 0.01 + ratio * (10.00 - 0.01);
+        setSensitivity(val.toFixed(2));
+    }
+
+    track.addEventListener('mousedown', (e) => {
+        dragging = true;
+        updateFromClientX(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (dragging) updateFromClientX(e.clientX);
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    track.addEventListener('touchstart', (e) => {
+        dragging = true;
+        updateFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    track.addEventListener('touchmove', (e) => {
+        if (dragging) updateFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    track.addEventListener('touchend', () => { dragging = false; });
+
+    setSensitivity(1.00);
+}
+
+// Çözünürlük Ayarı
+let renderResW = 1280;
+let renderResH = 820;
+function setResolution(w, h, btnEl) {
+    renderResW = w;
+    renderResH = h;
+    document.getElementById('res-current-label').textContent = `${w}x${h}`;
+    document.querySelectorAll('#res-options .pill-btn').forEach(b => b.classList.remove('selected'));
+    if (btnEl) btnEl.classList.add('selected');
+    resizeCanvas();
+}
+
+// Dünya ve Sahne Sabitleri
+const WORLD_W = 1280;
+const WORLD_H = 820;
+
+const CABIN = { x: WORLD_W / 2 - 90, y: 175, w: 180, h: 130, maxHp: 100, hp: 100 };
+const CAMPFIRE = { x: WORLD_W / 2 + 135, y: 420, radius: 18 };
+const FARM_AREA = { x: WORLD_W / 2 - 235, y: 365, cols: 4, rows: 3, tileSize: 28 };
+
+// Oyun Durumu
+let gameState = 'START'; // START, PLAYING, PAUSED, SHOP, GAMEOVER
+let previousStateBeforeModal = 'START';
+let currentLevel = 1;
+const MAX_LEVELS = 30;
+let score = 0;
+let kills = 0;
+let waveTimer = 0;
+let waveDuration = 32;
+let spawnCooldown = 0;
+let screenShake = 0;
+let lastTime = 0;
+let campfireHealTimer = 0;
+let turretCooldown = 0;
+let collectingLootPhase = false;
+let levelKills = 0;
+let levelLootCollected = 0;
+let levelEmeraldsEarned = 0;
+
+// Oyuncu & Envanter / Yükseltmeler
+const player = {
+    x: WORLD_W / 2,
+    y: 410,
+    radius: 16,
+    baseSpeed: 205,
+    hp: 20,
+    maxHp: 20,
+    armor: 0, // Altın kalpler (0-10)
+    angle: Math.PI / 2,
+    swingTimer: 0,
+    swingDuration: 0.22,
+    invulnTimer: 0,
+    hurtFlashTimer: 0,
+    walkCycle: 0,
+    bread: 3,
+    wood: 8,
+    xp: 0,
+    selectedSlot: 0
+};
+
+const inventory = {
+    emeralds: 0,
+    wheat: 0,
+    oakLoot: 0,
+    flesh: 0,
+    bone: 0,
+    gunpowder: 0
+};
+
+const upgrades = {
+    fenceTier: 0, // 0: Meşe, 1: Kırıktaş, 2: Demir, 3: Obsidyen
+    swordTier: 0, // 0: Tahta, 1: Taş, 2: Demir, 3: Elmas, 4: Netherite
+    armorTier: 0, // 0..3
+    campfireTier: 0, // 0..2
+    turrets: 0    // 0..2
+};
+
+const FENCE_TIERS = [
+    { name: 'Meşe Çit', hp: 45, color: '#8f6938', border: '#4a3316', cost: 0 },
+    { name: 'Kırıktaş Duvar', hp: 90, color: '#7a7a7a', border: '#3b3b3b', cost: 6 },
+    { name: 'Demir Parmaklık', hp: 160, color: '#cbd5e1', border: '#64748b', cost: 14 },
+    { name: 'Obsidyen Sur', hp: 280, color: '#2e1a47', border: '#120821', cost: 26 }
+];
+
+const SWORD_TIERS = [
+    { name: 'Tahta Kılıç', dmg: 8, color: '#b8945a', cost: 0 },
+    { name: 'Taş Kılıç', dmg: 11, color: '#9ca3af', cost: 5 },
+    { name: 'Demir Kılıç', dmg: 15, color: '#f1f5f9', cost: 12 },
+    { name: 'Elmas Kılıç', dmg: 21, color: '#38bdf8', cost: 22 },
+    { name: 'Netherite Kılıç', dmg: 30, color: '#57534e', cost: 35 }
+];
+
+// Aktif Temayı Belirle (1-10: forest, 11-20: ice, 21-30: nether)
+function getThemeForLevel(lvl) {
+    if (lvl <= 10) return 'forest';
+    if (lvl <= 20) return 'ice';
+    return 'nether';
+}
+
+// Varlık Listeleri
+let fences = [];
+let crops = [];
+let enemies = [];
+let arrows = [];
+let turretArrows = [];
+let particles = [];
+let smokeParticles = [];
+let stars = [];
+let trees = [];
+let drops = [];
+
+const keys = {};
+const mouse = { x: WORLD_W / 2, y: WORLD_H / 2 };
+
+let toastTimeout;
+function showToast(text) {
+    const el = document.getElementById('toast-msg');
+    if (!el) return;
+    el.textContent = text;
+    el.style.opacity = '1';
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        el.style.opacity = '0';
+    }, 2400);
+}
+
+// Dünya ve Sahne Kurulumu
+function buildWorld() {
+    fences = [];
+    crops = [];
+    stars = [];
+    trees = [];
+
+    // Yıldızlı gece gökyüzü için yıldızlar
+    for (let i = 0; i < 65; i++) {
+        stars.push({
+            x: Math.random() * WORLD_W,
+            y: Math.random() * 145,
+            size: Math.random() < 0.3 ? 3 : 2,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+
+    // Kenarlardaki orman ağaçları (sadece çevre dekoru)
+    const treeCoords = [
+        { x: 45, y: 155 }, { x: 115, y: 145 }, { x: 40, y: 270 }, { x: 55, y: 690 }, { x: 140, y: 745 },
+        { x: WORLD_W - 45, y: 155 }, { x: WORLD_W - 115, y: 145 }, { x: WORLD_W - 40, y: 285 },
+        { x: WORLD_W - 60, y: 695 }, { x: WORLD_W - 150, y: 750 }
+    ];
+    for (const tc of treeCoords) {
+        trees.push(tc);
+    }
+
+    const fenceSpec = FENCE_TIERS[upgrades.fenceTier];
+    const leftX = WORLD_W / 2 - 265;
+    const rightX = WORLD_W / 2 + 265;
+    const topY = 250;
+    const botY = 505;
+    const step = 36;
+
+    // Sol ve Sağ dikey çitler
+    for (let y = topY; y <= botY; y += step) {
+        fences.push({ x: leftX, y, w: 18, h: 34, hp: fenceSpec.hp, maxHp: fenceSpec.hp });
+        fences.push({ x: rightX, y, w: 18, h: 34, hp: fenceSpec.hp, maxHp: fenceSpec.hp });
+    }
+    // Üst yatay çitler
+    for (let x = leftX + step; x < CABIN.x - 10; x += step) {
+        fences.push({ x, y: topY, w: 34, h: 18, hp: fenceSpec.hp, maxHp: fenceSpec.hp });
+    }
+    for (let x = CABIN.x + CABIN.w + 15; x < rightX; x += step) {
+        fences.push({ x, y: topY, w: 34, h: 18, hp: fenceSpec.hp, maxHp: fenceSpec.hp });
+    }
+    // Alt yatay çitler (ortada kapı aralığı)
+    for (let x = leftX + step; x < WORLD_W / 2 - 55; x += step) {
+        fences.push({ x, y: botY, w: 34, h: 18, hp: fenceSpec.hp, maxHp: fenceSpec.hp });
+    }
+    for (let x = WORLD_W / 2 + 55; x < rightX; x += step) {
+        fences.push({ x, y: botY, w: 34, h: 18, hp: fenceSpec.hp, maxHp: fenceSpec.hp });
+    }
+
+    // Sol bahçede Buğday Tarlası
+    for (let r = 0; r < FARM_AREA.rows; r++) {
+        for (let c = 0; c < FARM_AREA.cols; c++) {
+            crops.push({
+                x: FARM_AREA.x + c * FARM_AREA.tileSize,
+                y: FARM_AREA.y + r * FARM_AREA.tileSize,
+                growth: 0.65 + Math.random() * 0.35
+            });
+        }
+    }
+}
+
+// Oyunu Başlat
+function startGame(level = 1) {
+    AudioEngine.init();
+    currentLevel = Math.max(1, Math.min(MAX_LEVELS, level));
+
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('pause-screen').style.display = 'none';
+    document.getElementById('level-select-screen').style.display = 'none';
+    document.getElementById('settings-screen').style.display = 'none';
+    document.getElementById('merchant-screen').style.display = 'none';
+    document.getElementById('level-complete-screen').style.display = 'none';
+
+    score = 0;
+    kills = 0;
+    waveTimer = 0;
+    spawnCooldown = 1.0;
+    collectingLootPhase = false;
+    levelKills = 0;
+    levelLootCollected = 0;
+    levelEmeraldsEarned = 0;
+    CABIN.hp = CABIN.maxHp;
+
+    player.x = WORLD_W / 2;
+    player.y = 410;
+    player.hp = player.maxHp;
+    player.armor = upgrades.armorTier * 3;
+    player.bread = 3;
+    player.wood = 8;
+    player.xp = 0;
+    player.invulnTimer = 0;
+
+    enemies = [];
+    arrows = [];
+    turretArrows = [];
+    particles = [];
+    drops = [];
+
+    buildWorld();
+    updateTopHUD();
+    updateHotbarUI();
+
+    if (currentLevel % 10 === 0) {
+        spawnBossForLevel(currentLevel);
+    }
+
+    gameState = 'PLAYING';
+    lastTime = performance.now();
+    showToast(`BÖLÜM ${currentLevel} / ${MAX_LEVELS} BAŞLADI!`);
+}
+window.startGame = startGame;
+
+function showLevelCompleteScreen() {
+    gameState = 'LEVEL_COMPLETE';
+    collectingLootPhase = false;
+    player.hp = player.maxHp;
+    player.armor = upgrades.armorTier * 3;
+    CABIN.hp = CABIN.maxHp;
+
+    // Sahadaki kalan düşman ve okları temizle
+    enemies = [];
+    arrows = [];
+    turretArrows = [];
+
+    AudioEngine.emeraldGain();
+    updateTopHUD();
+
+    const completedLvl = currentLevel;
+    const nextLvl = currentLevel + 1;
+    document.getElementById('lvl-complete-title').textContent =
+        currentLang === 'tr' ? `✅ GÜN ${completedLvl} TAMAMLANDI!` : `✅ DAY ${completedLvl} COMPLETED!`;
+    document.getElementById('lvl-complete-desc').textContent =
+        currentLang === 'tr'
+            ? 'Sahadaki tüm ganimetler toplandı, canların ve kulübe tamamen yenilendi!'
+            : 'All dropped loot collected! Your health and cabin are fully restored!';
+    document.getElementById('stat-kills').textContent = levelKills;
+    document.getElementById('stat-loot').textContent = levelLootCollected;
+    document.getElementById('lvl-complete-emeralds').textContent = `+${levelEmeraldsEarned} / ${inventory.emeralds} 💎`;
+    document.getElementById('next-level-btn').textContent =
+        currentLang === 'tr' ? `▶ SONRAKİ BÖLÜME GEÇ (BÖLÜM ${nextLvl})` : `▶ NEXT LEVEL (LEVEL ${nextLvl})`;
+    document.getElementById('level-complete-screen').style.display = 'flex';
+}
+window.showLevelCompleteScreen = showLevelCompleteScreen;
+
+function proceedToNextLevel() {
+    document.getElementById('level-complete-screen').style.display = 'none';
+    currentLevel++;
+    waveTimer = 0;
+    spawnCooldown = 1.2;
+    collectingLootPhase = false;
+    levelKills = 0;
+    levelLootCollected = 0;
+    levelEmeraldsEarned = 0;
+    player.hp = player.maxHp;
+    player.armor = upgrades.armorTier * 3;
+    CABIN.hp = CABIN.maxHp;
+
+    updateTopHUD();
+    if (currentLevel % 10 === 0) {
+        spawnBossForLevel(currentLevel);
+    }
+    gameState = 'PLAYING';
+    lastTime = performance.now();
+    showToast(`BÖLÜM ${currentLevel} / 30 BAŞLADI!`);
+}
+window.proceedToNextLevel = proceedToNextLevel;
+
+//Boss Oluşturma (10, 20, 30. Bölümler)
+function spawnBossForLevel(lvl) {
+    const theme = getThemeForLevel(lvl);
+    const bossHp = 180 + lvl * 12;
+    let name = 'DEV ZOMBİ KOMUTANI';
+    let color = '#2b5e2e';
+    if (theme === 'ice') {
+        name = 'BUZUL MUHAFIZI';
+        color = '#38bdf8';
+    } else if (theme === 'nether') {
+        name = 'NETHER HÜKÜMDARI';
+        color = '#dc2626';
+    }
+    enemies.push({
+        type: 'boss',
+        name,
+        x: WORLD_W / 2,
+        y: WORLD_H - 40,
+        radius: 26,
+        hp: bossHp,
+        maxHp: bossHp,
+        speed: 48,
+        dmg: 4,
+        attackCooldown: 0,
+        color
+    });
+    showToast(`⚠️ BOSS GELDİ: ${name}!`);
+}
+
+// Düşman Oluşturma
+function spawnEnemy() {
+    const side = Math.floor(Math.random() * 4);
+    let x = WORLD_W / 2;
+    let y = WORLD_H - 20;
+    if (side === 0) { x = 40 + Math.random() * (WORLD_W - 80); y = WORLD_H - 20; }
+    else if (side === 1) { x = 25; y = 260 + Math.random() * (WORLD_H - 320); }
+    else if (side === 2) { x = WORLD_W - 25; y = 260 + Math.random() * (WORLD_H - 320); }
+    else { x = 40 + Math.random() * (WORLD_W - 80); y = WORLD_H - 20; }
+
+    const r = Math.random();
+    let type = 'zombie';
+    if (currentLevel >= 3 && r > 0.62) type = 'skeleton';
+    if (currentLevel >= 5 && r > 0.84) type = 'creeper';
+
+    const scale = 1 + (currentLevel - 1) * 0.08;
+    if (type === 'zombie') {
+        const hp = Math.round(20 * scale);
+        enemies.push({ type: 'zombie', x, y, radius: 15, hp, maxHp: hp, speed: 62 + currentLevel * 1.4, dmg: 2, attackCooldown: 0 });
+    } else if (type === 'skeleton') {
+        const hp = Math.round(16 * scale);
+        enemies.push({ type: 'skeleton', x, y, radius: 14, hp, maxHp: hp, speed: 54 + currentLevel * 1.1, dmg: 2, shootTimer: 1.5 });
+    } else {
+        const hp = Math.round(18 * scale);
+        enemies.push({ type: 'creeper', x, y, radius: 15, hp, maxHp: hp, speed: 72 + currentLevel * 1.5, fuseTimer: 0, hissing: false });
+    }
+}
+
+// Çit Çarpışma Kontrolü (Sağlam çitlerden geçemez)
+function resolveFenceCollision(entity) {
+    for (const f of fences) {
+        if (f.hp <= 0) continue;
+        const closestX = Math.max(f.x, Math.min(entity.x, f.x + f.w));
+        const closestY = Math.max(f.y, Math.min(entity.y, f.y + f.h));
+        const dx = entity.x - closestX;
+        const dy = entity.y - closestY;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < entity.radius * entity.radius) {
+            const dist = Math.sqrt(distSq) || 0.01;
+            const overlap = entity.radius - dist;
+            entity.x += (dx / dist) * overlap;
+            entity.y += (dy / dist) * overlap;
+            return f;
+        }
+    }
+    return null;
+}
+
+// Kılıç Saldırısı
+function performAttack() {
+    if (gameState !== 'PLAYING' || player.swingTimer > 0) return;
+    player.swingTimer = player.swingDuration;
+    AudioEngine.swordSwing();
+
+    const sword = SWORD_TIERS[upgrades.swordTier];
+    const reach = 58;
+    const hitX = player.x + Math.cos(player.angle) * reach * 0.65;
+    const hitY = player.y + Math.sin(player.angle) * reach * 0.65;
+
+    // Buğday hasadı
+    for (const c of crops) {
+        if (c.growth >= 0.95 && Math.hypot(c.x + 12 - hitX, c.y + 12 - hitY) < 42) {
+            c.growth = 0.15;
+            spawnDrop(c.x + 12, c.y + 12, 'wheat');
+            spawnParticles(c.x + 12, c.y + 12, '#facc15', 6);
+        }
+    }
+
+    // Düşman hasarı
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (Math.hypot(e.x - hitX, e.y - hitY) <= reach + e.radius) {
+            e.hp -= sword.dmg;
+            AudioEngine.hitEnemy();
+            const knockAngle = Math.atan2(e.y - player.y, e.x - player.x);
+            e.x += Math.cos(knockAngle) * (e.type === 'boss' ? 8 : 22);
+            e.y += Math.sin(knockAngle) * (e.type === 'boss' ? 8 : 22);
+            spawnParticles(e.x, e.y, '#ef4444', 7);
+
+            if (e.hp <= 0) {
+                kills++;
+                levelKills++;
+                score += e.type === 'boss' ? 500 : 50;
+                player.xp = Math.min(100, player.xp + 14);
+                if (e.type === 'zombie' || e.type === 'boss') {
+                    spawnDrop(e.x - 8, e.y, 'flesh');
+                    spawnDrop(e.x + 8, e.y, 'oakLoot');
+                } else if (e.type === 'skeleton') {
+                    spawnDrop(e.x, e.y, 'bone');
+                } else if (e.type === 'creeper') {
+                    spawnDrop(e.x, e.y, 'gunpowder');
+                }
+                if (e.type === 'boss') {
+                    for (let em = 0; em < 5; em++) {
+                        spawnDrop(e.x + (Math.random() - 0.5) * 30, e.y + (Math.random() - 0.5) * 30, 'emerald');
+                    }
+                    AudioEngine.emeraldGain();
+                    showToast('🏆 BOSS YENİLDİ! GANİMETLERİ TOPLA!');
+                }
+                enemies.splice(i, 1);
+            }
+        }
+    }
+    updateTopHUD();
+}
+
+function spawnDrop(x, y, type) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 45 + Math.random() * 55;
+    drops.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        type,
+        bobPhase: Math.random() * Math.PI * 2
+    });
+}
+
+function selectSlot(idx) {
+    player.selectedSlot = idx;
+    updateHotbarUI();
+    if (idx === 1) eatBread();
+    if (idx === 2) repairNearestFence();
+}
+
+function togglePause() {
+    if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        document.getElementById('pause-screen').style.display = 'flex';
+    } else if (gameState === 'PAUSED') {
+        document.getElementById('pause-screen').style.display = 'none';
+        gameState = 'PLAYING';
+        lastTime = performance.now();
+    }
+}
+
+function openSettings() {
+    previousStateBeforeModal = gameState;
+    document.getElementById('pause-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('settings-screen').style.display = 'flex';
+}
+
+function closeSettings() {
+    document.getElementById('settings-screen').style.display = 'none';
+    if (previousStateBeforeModal === 'PAUSED') {
+        document.getElementById('pause-screen').style.display = 'flex';
+    } else if (previousStateBeforeModal === 'START') {
+        document.getElementById('start-screen').style.display = 'flex';
+    }
+}
+
+function openLevelSelect() {
+    renderLevelSelectGrid();
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('settings-screen').style.display = 'none';
+    document.getElementById('level-select-screen').style.display = 'flex';
+}
+
+function closeLevelSelect() {
+    document.getElementById('level-select-screen').style.display = 'none';
+    if (gameState === 'START') {
+        document.getElementById('start-screen').style.display = 'flex';
+    } else if (gameState === 'PAUSED') {
+        document.getElementById('settings-screen').style.display = 'flex';
+    }
+}
+
+function renderLevelSelectGrid() {
+    const container = document.getElementById('level-themes-container');
+    if (!container) return;
+    const sections = [
+        { title: I18N[currentLang].themeForest, start: 1, end: 10, color: '#2ecc71' },
+        { title: I18N[currentLang].themeIce, start: 11, end: 20, color: '#38bdf8' },
+        { title: I18N[currentLang].themeNether, start: 21, end: 30, color: '#ef4444' }
+    ];
+    container.innerHTML = sections.map(sec => {
+        let btns = '';
+        for (let i = sec.start; i <= sec.end; i++) {
+            const isBoss = i % 10 === 0;
+            const isActive = i === currentLevel;
+            btns += `<button class="level-btn ${isBoss ? 'boss' : ''} ${isActive ? 'active-lvl' : ''}" onclick="startGame(${i})">${isBoss ? '👑 ' + i : i}</button>`;
+        }
+        return `
+            <div class="theme-section" style="border-color:${sec.color}">
+                <div class="theme-section-title" style="color:${sec.color}">
+                    <span>${sec.title}</span>
+                    <span>${sec.start}-${sec.end}</span>
+                </div>
+                <div class="level-grid">${btns}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function eatBread() {
+    if (gameState !== 'PLAYING') return;
+    if (player.bread <= 0) {
+        showToast('Ekmek kalmadı!');
+        return;
+    }
+    if (player.hp >= player.maxHp) {
+        showToast('Canın zaten dolu!');
+        return;
+    }
+    player.bread--;
+    player.hp = Math.min(player.maxHp, player.hp + 6);
+    AudioEngine.eatBread();
+    spawnParticles(player.x, player.y, '#fbbf24', 8);
+    updateHotbarUI();
+}
+
+function repairNearestFence() {
+    if (gameState !== 'PLAYING') return;
+    if (player.wood <= 0) {
+        showToast('Odun kalmadı!');
+        return;
+    }
+    let nearest = null;
+    let bestDist = 85;
+    for (const f of fences) {
+        if (f.hp < f.maxHp) {
+            const d = Math.hypot((f.x + f.w / 2) - player.x, (f.y + f.h / 2) - player.y);
+            if (d < bestDist) {
+                bestDist = d;
+                nearest = f;
+            }
+        }
+    }
+    if (nearest) {
+        player.wood--;
+        nearest.hp = nearest.maxHp;
+        AudioEngine.placeWood();
+        spawnParticles(nearest.x + nearest.w / 2, nearest.y + nearest.h / 2, '#b45309', 8);
+        updateHotbarUI();
+    } else {
+        showToast('Yakında hasarlı çit yok!');
+    }
+}
+
+function toggleMerchant() {
+    const screen = document.getElementById('merchant-screen');
+    if (gameState === 'PLAYING') {
+        gameState = 'SHOP';
+        renderShop();
+        screen.style.display = 'flex';
+    } else if (gameState === 'SHOP') {
+        screen.style.display = 'none';
+        gameState = 'PLAYING';
+        lastTime = performance.now();
+    } else if (gameState === 'LEVEL_COMPLETE') {
+        screen.style.display = 'none';
+        document.getElementById('level-complete-screen').style.display = 'flex';
+    }
+}
+
+function openMerchantFromLevelComplete() {
+    document.getElementById('level-complete-screen').style.display = 'none';
+    renderShop();
+    document.getElementById('merchant-screen').style.display = 'flex';
+}
+
+function spawnParticles(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 90;
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            color,
+            size: 3 + Math.random() * 3,
+            life: 0.35 + Math.random() * 0.25
+        });
+    }
+}
+
+function hurtPlayer(amount) {
+    if (player.invulnTimer > 0) return;
+    player.invulnTimer = 0.65;
+    player.hurtFlashTimer = 0.25;
+    screenShake = 6;
+    AudioEngine.playerHurt();
+
+    let remaining = amount;
+    if (player.armor > 0) {
+        const absorbed = Math.min(player.armor, remaining);
+        player.armor -= absorbed;
+        remaining -= absorbed;
+    }
+    player.hp = Math.max(0, player.hp - remaining);
+    spawnParticles(player.x, player.y, '#ef4444', 10);
+
+    if (player.hp <= 0) {
+        triggerGameOver('ÖLDÜN!', 'Gece yaratıkları savunmanı aştı...');
+    }
+}
+
+function updateTopHUD() {
+    const theme = getThemeForLevel(currentLevel);
+    const badge = document.getElementById('theme-badge');
+    if (theme === 'forest') {
+        badge.textContent = '🌲 ZÜMRÜT ORMAN';
+        badge.style.borderColor = '#2ecc71';
+        badge.style.color = '#7dffb3';
+    } else if (theme === 'ice') {
+        badge.textContent = '❄️ DONDURUCU BUZUL';
+        badge.style.borderColor = '#38bdf8';
+        badge.style.color = '#bae6fd';
+    } else {
+        badge.textContent = '🔥 KIZIL NETHER';
+        badge.style.borderColor = '#ef4444';
+        badge.style.color = '#fecaca';
+    }
+
+    document.getElementById('wave-display').textContent = `${I18N[currentLang].levelWord} ${currentLevel} / ${MAX_LEVELS}`;
+    document.getElementById('enemies-left').textContent = `${I18N[currentLang].enemiesWord}: ${enemies.length}`;
+    document.getElementById('emerald-display').textContent = inventory.emeralds;
+    document.getElementById('cabin-hp-display').textContent = `%${Math.max(0, Math.round((CABIN.hp / CABIN.maxHp) * 100))}`;
+    document.getElementById('night-progress').style.width = `${Math.min(100, (waveTimer / waveDuration) * 100)}%`;
+}
+
+function updateHotbarUI() {
+    document.getElementById('bread-count').textContent = player.bread;
+    document.getElementById('wood-count').textContent = player.wood;
+    document.getElementById('xp-fill').style.width = `${player.xp}%`;
+    document.querySelectorAll('.hotbar-slot').forEach((el, idx) => {
+        el.classList.toggle('active', idx === player.selectedSlot);
+    });
+}
+
+function update(dt) {
+    if (gameState !== 'PLAYING') return;
+
+    waveTimer += dt;
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - 25 * dt);
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    if (player.hurtFlashTimer > 0) player.hurtFlashTimer = Math.max(0, player.hurtFlashTimer - dt);
+    if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - dt);
+
+    // Oyuncu Hareketi
+    let moveX = 0;
+    let moveY = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+    if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        const speedMult = Math.max(0.55, Math.min(1.65, 0.85 + sensitivity * 0.15));
+        player.x += (moveX / len) * player.baseSpeed * speedMult * dt;
+        player.y += (moveY / len) * player.baseSpeed * speedMult * dt;
+        player.walkCycle += 10 * dt;
+    }
+
+    player.x = Math.max(24, Math.min(WORLD_W - 24, player.x));
+    player.y = Math.max(150, Math.min(WORLD_H - 24, player.y));
+    player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+    // Buğday Büyümesi
+    for (const c of crops) {
+        if (c.growth < 1) c.growth = Math.min(1, c.growth + 0.04 * dt);
+    }
+
+    // Kamp Ateşi Dumanı & Şifa
+    if (Math.random() < 0.35) {
+        smokeParticles.push({
+            x: CAMPFIRE.x + (Math.random() - 0.5) * 12,
+            y: CAMPFIRE.y - 8,
+            vy: -26 - Math.random() * 18,
+            size: 6 + Math.random() * 6,
+            alpha: 0.65
+        });
+    }
+    for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const s = smokeParticles[i];
+        s.y += s.vy * dt;
+        s.x += Math.sin(s.y * 0.04) * 8 * dt;
+        s.alpha -= 0.25 * dt;
+        if (s.alpha <= 0) smokeParticles.splice(i, 1);
+    }
+
+    const distCampfire = Math.hypot(player.x - CAMPFIRE.x, player.y - CAMPFIRE.y);
+    const buffEl = document.getElementById('campfire-buff');
+    if (distCampfire < 75) {
+        buffEl.textContent = '🔥 KAMP ATEŞİ ŞİFASI';
+        campfireHealTimer += dt;
+        if (campfireHealTimer >= 2.2 && player.hp < player.maxHp) {
+            campfireHealTimer = 0;
+            player.hp = Math.min(player.maxHp, player.hp + 1);
+        }
+    } else {
+        buffEl.textContent = '';
+        campfireHealTimer = 0;
+    }
+
+    // Düşman Doğurma
+    if (waveTimer < waveDuration) {
+        spawnCooldown -= dt;
+        if (spawnCooldown <= 0) {
+            spawnEnemy();
+            spawnCooldown = Math.max(0.75, 2.6 - currentLevel * 0.06);
+        }
+    }
+
+    // Düşman Yapay Zekası
+    const cabinCenterX = CABIN.x + CABIN.w / 2;
+    const cabinCenterY = CABIN.y + CABIN.h / 2;
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const distPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+        const targetX = distPlayer < 260 ? player.x : cabinCenterX;
+        const targetY = distPlayer < 260 ? player.y : cabinCenterY;
+        const ang = Math.atan2(targetY - e.y, targetX - e.x);
+
+        if (e.type === 'skeleton') {
+            if (distPlayer > 190) {
+                e.x += Math.cos(ang) * e.speed * dt;
+                e.y += Math.sin(ang) * e.speed * dt;
+            }
+            e.shootTimer -= dt;
+            if (e.shootTimer <= 0) {
+                e.shootTimer = 2.4;
+                AudioEngine.bowShoot();
+                const aim = Math.atan2(player.y - e.y, player.x - e.x);
+                arrows.push({ x: e.x, y: e.y, vx: Math.cos(aim) * 260, vy: Math.sin(aim) * 260, dmg: e.dmg });
+            }
+        } else if (e.type === 'creeper') {
+            e.x += Math.cos(ang) * e.speed * dt;
+            e.y += Math.sin(ang) * e.speed * dt;
+            if (distPlayer < 58 || e.hissing) {
+                if (!e.hissing) {
+                    e.hissing = true;
+                    AudioEngine.creeperHiss();
+                }
+                e.fuseTimer += dt;
+                if (e.fuseTimer >= 1.15) {
+                    AudioEngine.explosion();
+                    screenShake = 12;
+                    spawnParticles(e.x, e.y, '#84cc16', 18);
+                    if (distPlayer < 85) hurtPlayer(6);
+                    for (const f of fences) {
+                        if (f.hp > 0 && Math.hypot((f.x + f.w / 2) - e.x, (f.y + f.h / 2) - e.y) < 85) {
+                            f.hp = Math.max(0, f.hp - 60);
+                        }
+                    }
+                    enemies.splice(i, 1);
+                    continue;
+                }
+            }
+        } else {
+            e.x += Math.cos(ang) * e.speed * dt;
+            e.y += Math.sin(ang) * e.speed * dt;
+            const hitFence = resolveFenceCollision(e);
+            if (hitFence) {
+                e.attackCooldown = (e.attackCooldown || 0) - dt;
+                if (e.attackCooldown <= 0) {
+                    e.attackCooldown = 0.85;
+                    hitFence.hp = Math.max(0, hitFence.hp - e.dmg * 4);
+                    spawnParticles(hitFence.x + hitFence.w / 2, hitFence.y + hitFence.h / 2, '#92400e', 4);
+                }
+            } else if (distPlayer < player.radius + e.radius + 8) {
+                e.attackCooldown = (e.attackCooldown || 0) - dt;
+                if (e.attackCooldown <= 0) {
+                    e.attackCooldown = 0.9;
+                    hurtPlayer(e.dmg);
+                }
+            }
+        }
+    }
+
+    // Düşman ve Kule Okları
+    for (let i = arrows.length - 1; i >= 0; i--) {
+        const a = arrows[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        if (Math.hypot(a.x - player.x, a.y - player.y) < player.radius + 4) {
+            hurtPlayer(a.dmg);
+            arrows.splice(i, 1);
+            continue;
+        }
+        if (a.x < 0 || a.x > WORLD_W || a.y < 0 || a.y > WORLD_H) {
+            arrows.splice(i, 1);
+        }
+    }
+
+    if (upgrades.turrets > 0 && enemies.length > 0) {
+        turretCooldown -= dt;
+        if (turretCooldown <= 0) {
+            turretCooldown = 1.25 / upgrades.turrets;
+            const target = enemies[0];
+            const tx = CABIN.x + CABIN.w / 2;
+            const ty = CABIN.y + CABIN.h;
+            const ang = Math.atan2(target.y - ty, target.x - tx);
+            turretArrows.push({ x: tx, y: ty, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340, dmg: 7 });
+        }
+    }
+
+    for (let i = turretArrows.length - 1; i >= 0; i--) {
+        const a = turretArrows[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        let hit = false;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (Math.hypot(a.x - e.x, a.y - e.y) < e.radius + 5) {
+                e.hp -= a.dmg;
+                spawnParticles(e.x, e.y, '#38bdf8', 5);
+                if (e.hp <= 0) {
+                    kills++;
+                    levelKills++;
+                    score += 40;
+                    spawnDrop(e.x, e.y, 'oakLoot');
+                    enemies.splice(j, 1);
+                }
+                hit = true;
+                break;
+            }
+        }
+        if (hit || a.x < 0 || a.x > WORLD_W || a.y < 0 || a.y > WORLD_H) {
+            turretArrows.splice(i, 1);
+        }
+    }
+
+    // Yere Düşen Ganimet Hareketi & Toplama
+    for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        d.bobPhase += 6 * dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vx *= 0.88;
+        d.vy *= 0.88;
+
+        const dist = Math.hypot(player.x - d.x, player.y - d.y);
+        const magnetRange = collectingLootPhase ? 1500 : 85;
+        if (dist < magnetRange) {
+            const pullAng = Math.atan2(player.y - d.y, player.x - d.x);
+            const pullSpd = collectingLootPhase ? 440 : 240;
+            d.x += Math.cos(pullAng) * pullSpd * dt;
+            d.y += Math.sin(pullAng) * pullSpd * dt;
+        }
+        if (dist < player.radius + 14) {
+            levelLootCollected++;
+            if (d.type === 'emerald') {
+                inventory.emeralds++;
+                levelEmeraldsEarned++;
+            } else if (inventory[d.type] !== undefined) {
+                inventory[d.type]++;
+            }
+            AudioEngine.emeraldGain();
+            drops.splice(i, 1);
+        }
+    }
+
+    // Parçacık Güncelleme
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Bölüm Tamamlanma Kontrolü (Önce Ganimetleri Topla, Sonra İstatistik Ekranı)
+    if (waveTimer >= waveDuration && enemies.length === 0) {
+        if (drops.length > 0) {
+            if (!collectingLootPhase) {
+                collectingLootPhase = true;
+                showToast('✨ Düşmanlar temizlendi! Yerdeki ganimetler toplanıyor...');
+            }
+        } else {
+            if (currentLevel >= MAX_LEVELS) {
+                triggerGameOver('🏆 ZAFER! 30 BÖLÜM TAMAMLANDI!', 'Tüm gece dalgalarını başarıyla püskürttün!');
+            } else {
+                showLevelCompleteScreen();
+            }
+            return;
+        }
+    }
+
+    updateTopHUD();
+}
+
+// Piksel-Art Minecraft Kalp Çizimi (9x9 Izgara)
+function drawMinecraftHeart(x, y, state, isGolden = false, flashWhite = false) {
+    const p = 2; // Piksel boyutu
+    const pattern = [
+        [0,1,1,0,0,0,1,1,0],
+        [1,2,2,1,0,1,2,2,1],
+        [1,3,2,2,1,2,2,2,1],
+        [1,3,2,2,2,2,2,2,1],
+        [1,2,2,2,2,2,2,2,1],
+        [0,1,2,2,2,2,2,1,0],
+        [0,0,1,2,2,2,1,0,0],
+        [0,0,0,1,2,1,0,0,0],
+        [0,0,0,0,1,0,0,0,0]
+    ];
+
+    const fullFill = flashWhite ? '#ffffff' : (isGolden ? '#facc15' : '#ef4444');
+    const shineFill = flashWhite ? '#ffffff' : (isGolden ? '#fef08a' : '#fca5a5');
+    const emptyFill = '#27272a';
+    const outlineFill = flashWhite ? '#ffffff' : '#09090b';
+
+    for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+            const cell = pattern[r][c];
+            if (cell === 0) continue;
+            if (cell === 1) {
+                ctx.fillStyle = outlineFill;
+            } else {
+                const isLeftHalf = c < 4 || (c === 4 && r >= 2);
+                if (state === 2 || (state === 1 && isLeftHalf)) {
+                    ctx.fillStyle = cell === 3 ? shineFill : fullFill;
+                } else {
+                    ctx.fillStyle = emptyFill;
+                }
+            }
+            ctx.fillRect(Math.round(x + c * p), Math.round(y + r * p), p, p);
+        }
+    }
+}
+
+function draw() {
+    const theme = getThemeForLevel(currentLevel);
+    const now = performance.now();
+    ctx.save();
+    if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
+
+    // 1. Katmanlı Gece Gökyüzü ve Ufuk Işıltısı
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 175);
+    if (theme === 'forest') {
+        skyGrad.addColorStop(0, '#040711');
+        skyGrad.addColorStop(0.6, '#0b192c');
+        skyGrad.addColorStop(1, '#163042');
+    } else if (theme === 'ice') {
+        skyGrad.addColorStop(0, '#051124');
+        skyGrad.addColorStop(0.6, '#102e4a');
+        skyGrad.addColorStop(1, '#23577a');
+    } else {
+        skyGrad.addColorStop(0, '#140303');
+        skyGrad.addColorStop(0.6, '#380808');
+        skyGrad.addColorStop(1, '#631111');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, WORLD_W, 175);
+
+    // Yıldızlar & Hale Efektli Piksel Ay
+    for (const s of stars) {
+        const alpha = 0.4 + 0.6 * Math.sin(now * 0.003 + s.phase);
+        ctx.fillStyle = theme === 'nether' ? `rgba(255,170,110,${alpha})` : `rgba(255,255,255,${alpha})`;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+    const moonX = WORLD_W - 185;
+    const moonY = 26;
+    const moonGlow = ctx.createRadialGradient(moonX + 20, moonY + 20, 10, moonX + 20, moonY + 20, 75);
+    moonGlow.addColorStop(0, theme === 'nether' ? 'rgba(248, 113, 113, 0.35)' : 'rgba(254, 249, 195, 0.32)');
+    moonGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(moonX - 55, moonY - 55, 150, 150);
+
+    ctx.fillStyle = theme === 'nether' ? '#fca5a5' : '#fef9c3';
+    ctx.fillRect(moonX, moonY, 40, 40);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.fillRect(moonX + 8, moonY + 8, 10, 10);
+    ctx.fillRect(moonX + 24, moonY + 22, 8, 8);
+
+    // Arka Plan Dağ / Orman Silüeti
+    ctx.fillStyle = theme === 'forest' ? '#0d2218' : (theme === 'ice' ? '#1e3a5f' : '#260707');
+    for (let mx = 0; mx < WORLD_W; mx += 160) {
+        ctx.beginPath();
+        ctx.moveTo(mx, 170);
+        ctx.lineTo(mx + 80, 122 + ((mx * 7) % 24));
+        ctx.lineTo(mx + 160, 170);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // 2. Zemin Dokusu ve Piksel Çim Detayları
+    ctx.fillStyle = theme === 'forest' ? '#234720' : (theme === 'ice' ? '#cbd5e1' : '#3b1010');
+    ctx.fillRect(0, 165, WORLD_W, WORLD_H - 165);
+
+    ctx.fillStyle = theme === 'forest' ? '#1c3b19' : (theme === 'ice' ? '#94a3b8' : '#290909');
+    for (let gx = 0; gx < WORLD_W; gx += 48) {
+        for (let gy = 165; gy < WORLD_H; gy += 48) {
+            if (((gx + gy) / 48) % 2 === 0) {
+                ctx.fillRect(gx, gy, 48, 48);
+            }
+            // Küçük çim/taş piksel dokuları
+            ctx.fillStyle = theme === 'forest' ? '#2e5c29' : (theme === 'ice' ? '#e2e8f0' : '#4a1414');
+            ctx.fillRect(gx + 10, gy + 14, 4, 4);
+            ctx.fillRect(gx + 32, gy + 34, 4, 4);
+            ctx.fillStyle = theme === 'forest' ? '#1c3b19' : (theme === 'ice' ? '#94a3b8' : '#290909');
+        }
+    }
+
+    // Taş Kenarlı Toprak Patika
+    ctx.fillStyle = theme === 'ice' ? '#475569' : '#3f2a18';
+    ctx.fillRect(WORLD_W / 2 - 46, 305, 92, WORLD_H - 305);
+    ctx.fillStyle = theme === 'ice' ? '#64748b' : '#63442a';
+    ctx.fillRect(WORLD_W / 2 - 40, 305, 80, WORLD_H - 305);
+
+    // 3. Buğday Tarlası (Rüzgârda Sallanan Başaklar)
+    for (const c of crops) {
+        ctx.fillStyle = '#362110';
+        ctx.fillRect(c.x, c.y, 24, 24);
+        ctx.fillStyle = '#26160a';
+        ctx.fillRect(c.x + 2, c.y + 6, 20, 3);
+        ctx.fillRect(c.x + 2, c.y + 15, 20, 3);
+
+        const h = Math.round(c.growth * 18);
+        const sway = Math.sin(now * 0.004 + c.x * 0.1) * 1.5;
+        ctx.fillStyle = c.growth >= 0.95 ? '#facc15' : '#65a30d';
+        ctx.fillRect(c.x + 4 + sway, c.y + 22 - h, 4, h);
+        ctx.fillRect(c.x + 11 + sway, c.y + 20 - h, 4, h);
+        ctx.fillRect(c.x + 17 + sway, c.y + 22 - h, 4, h);
+        if (c.growth >= 0.95) {
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(c.x + 4 + sway, c.y + 22 - h, 4, 4);
+            ctx.fillRect(c.x + 11 + sway, c.y + 20 - h, 4, 4);
+            ctx.fillRect(c.x + 17 + sway, c.y + 22 - h, 4, 4);
+        }
+    }
+
+    // 4. Detaylı Kulübe (Baca, Kırıktaş Bloklar, Kalas Çizgili Meşe Çatı, Işıklı Pencereler)
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.fillRect(CABIN.x + 10, CABIN.y + 12, CABIN.w, CABIN.h);
+
+    // Taş Baca
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(CABIN.x + 26, CABIN.y - 34, 22, 42);
+    ctx.fillStyle = '#3f3f46';
+    ctx.fillRect(CABIN.x + 24, CABIN.y - 38, 26, 6);
+
+    // Kırıktaş Alt Duvar ve Taş Derzleri
+    ctx.fillStyle = '#6b7280';
+    ctx.fillRect(CABIN.x, CABIN.y + 75, CABIN.w, 55);
+    ctx.fillStyle = '#4b5563';
+    for (let sx = CABIN.x + 6; sx < CABIN.x + CABIN.w - 10; sx += 22) {
+        ctx.fillRect(sx, CABIN.y + 82, 16, 10);
+        ctx.fillRect(sx + 6, CABIN.y + 102, 16, 12);
+    }
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(CABIN.x, CABIN.y + 75, CABIN.w, 55);
+
+    // Meşe Üst Duvar ve Kalas Çizgileri
+    ctx.fillStyle = '#7c4d25';
+    ctx.fillRect(CABIN.x + 6, CABIN.y + 25, CABIN.w - 12, 52);
+    ctx.fillStyle = '#5c3616';
+    for (let py = CABIN.y + 34; py < CABIN.y + 75; py += 12) {
+        ctx.fillRect(CABIN.x + 6, py, CABIN.w - 12, 2);
+    }
+
+    // Basamaklı Meşe Çatı
+    ctx.beginPath();
+    ctx.moveTo(CABIN.x - 16, CABIN.y + 34);
+    ctx.lineTo(CABIN.x + CABIN.w / 2, CABIN.y - 28);
+    ctx.lineTo(CABIN.x + CABIN.w + 16, CABIN.y + 34);
+    ctx.closePath();
+    ctx.fillStyle = '#543114';
+    ctx.fill();
+    ctx.strokeStyle = '#381e0a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Meşe Kapı ve Kapı Kolu
+    ctx.fillStyle = '#42240c';
+    ctx.fillRect(CABIN.x + CABIN.w / 2 - 17, CABIN.y + 80, 34, 50);
+    ctx.strokeStyle = '#291506';
+    ctx.strokeRect(CABIN.x + CABIN.w / 2 - 17, CABIN.y + 80, 34, 50);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(CABIN.x + CABIN.w / 2 + 8, CABIN.y + 104, 4, 4);
+
+    // Çerçeveli Sıcak Işıklı Pencereler
+    const winPositions = [CABIN.x + 24, CABIN.x + CABIN.w - 50];
+    for (const wx of winPositions) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(wx, CABIN.y + 86, 26, 24);
+        ctx.strokeStyle = '#3b200b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(wx, CABIN.y + 86, 26, 24);
+        ctx.fillStyle = '#3b200b';
+        ctx.fillRect(wx + 12, CABIN.y + 86, 2, 24);
+        ctx.fillRect(wx, CABIN.y + 97, 26, 2);
+    }
+
+    // 5. Otomatik Okçu Kuleleri
+    const turretPositions = [
+        { x: CABIN.x - 24, y: CABIN.y + CABIN.h - 10 },
+        { x: CABIN.x + CABIN.w + 24, y: CABIN.y + CABIN.h - 10 }
+    ];
+    for (let t = 0; t < Math.min(2, upgrades.turrets); t++) {
+        const tp = turretPositions[t];
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(tp.x - 16, tp.y - 16, 32, 32);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tp.x - 16, tp.y - 16, 32, 32);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(tp.x - 7, tp.y - 7, 14, 14);
+    }
+
+    // 6. Çitler (Direk ve Yatay Korkuluk Detaylı)
+    const fenceSpec = FENCE_TIERS[upgrades.fenceTier];
+    for (const f of fences) {
+        if (f.hp <= 0) continue;
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(f.x + 3, f.y + 4, f.w, f.h);
+        ctx.fillStyle = fenceSpec.color;
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = fenceSpec.border;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        // İç ahşap/taş parlama çizgisi
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(f.x + 2, f.y + 2, f.w - 4, 4);
+
+        if (f.hp < f.maxHp) {
+            ctx.fillStyle = '#111';
+            ctx.fillRect(f.x, f.y - 7, f.w, 4);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(f.x, f.y - 7, f.w * (f.hp / f.maxHp), 4);
+        }
+    }
+
+    // 7. Kamp Ateşi ve Dinamik Aydınlatma Halesi
+    const pulse = Math.sin(now * 0.008) * 8;
+    const glowGrad = ctx.createRadialGradient(CAMPFIRE.x, CAMPFIRE.y, 6, CAMPFIRE.x, CAMPFIRE.y, 115 + pulse);
+    glowGrad.addColorStop(0, theme === 'ice' ? 'rgba(56, 189, 248, 0.42)' : (theme === 'nether' ? 'rgba(45, 212, 191, 0.42)' : 'rgba(251, 146, 60, 0.45)'));
+    glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.beginPath();
+    ctx.arc(CAMPFIRE.x, CAMPFIRE.y, 115 + pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Taş Çember ve Odunlar
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(CAMPFIRE.x - 18, CAMPFIRE.y - 14, 6, 6);
+    ctx.fillRect(CAMPFIRE.x + 12, CAMPFIRE.y - 14, 6, 6);
+    ctx.fillRect(CAMPFIRE.x - 18, CAMPFIRE.y + 10, 6, 6);
+    ctx.fillRect(CAMPFIRE.x + 12, CAMPFIRE.y + 10, 6, 6);
+
+    ctx.fillStyle = '#5c3a1e';
+    ctx.fillRect(CAMPFIRE.x - 15, CAMPFIRE.y - 4, 30, 8);
+    ctx.fillRect(CAMPFIRE.x - 4, CAMPFIRE.y - 15, 8, 30);
+    const flameFlicker = Math.sin(now * 0.02) * 3;
+    ctx.fillStyle = theme === 'ice' ? '#38bdf8' : (theme === 'nether' ? '#2dd4bf' : '#f97316');
+    ctx.fillRect(CAMPFIRE.x - 9, CAMPFIRE.y - 11 - flameFlicker, 18, 18);
+    ctx.fillStyle = '#fef08a';
+    // 11. Düşmanlar (En Baştaki Orijinal Minecraft Karakter Tasarımı)
+    for (const e of enemies) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+
+        // Zemin gölgesi
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(-13, 12, 26, 6);
+
+        if (e.type === 'zombie' || e.type === 'boss') {
+            const scale = e.type === 'boss' ? 1.55 : 1;
+            ctx.scale(scale, scale);
+            const ang = Math.atan2(player.y - e.y, player.x - e.x);
+
+            // Bacaklar (Mor pantolon)
+            ctx.fillStyle = '#4c1d95';
+            ctx.fillRect(-7, 6, 6, 8);
+            ctx.fillRect(1, 6, 6, 8);
+
+            // Gövde (Turkuaz tişört)
+            ctx.fillStyle = '#06b6d4';
+            ctx.fillRect(-10, -6, 20, 14);
+
+            // İleri uzanmış yeşil zombi kolları
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(4, -12, 16, 5);
+            ctx.fillRect(4, 7, 16, 5);
+            ctx.restore();
+
+            // Zombi Kafası
+            ctx.fillStyle = e.type === 'boss' ? '#166534' : '#22c55e';
+            ctx.fillRect(-9, -19, 18, 15);
+            ctx.fillStyle = '#052e16';
+            ctx.fillRect(-6, -13, 4, 3);
+            ctx.fillRect(2, -13, 4, 3);
+
+            if (e.type === 'boss') {
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-8, -24, 16, 5);
+            }
+        } else if (e.type === 'skeleton') {
+            const ang = Math.atan2(player.y - e.y, player.x - e.x);
+            // Kemik bacak ve gövde
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-6, 6, 4, 8);
+            ctx.fillRect(2, 6, 4, 8);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(-8, -6, 16, 13);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-5, -3, 10, 2);
+            ctx.fillRect(-5, 1, 10, 2);
+
+            // Kafa
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(-8, -18, 16, 14);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-5, -12, 3, 3);
+            ctx.fillRect(2, -12, 3, 3);
+
+            // Yay
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(8, 0, 11, -1.1, 1.1);
+            ctx.stroke();
+            ctx.restore();
+        } else if (e.type === 'creeper') {
+            const flashWhite = e.hissing && Math.floor(e.fuseTimer * 14) % 2 === 0;
+            // 4 Ayak ve uzun gövde
+            ctx.fillStyle = flashWhite ? '#ffffff' : '#15803d';
+            ctx.fillRect(-9, 8, 7, 6);
+            ctx.fillRect(2, 8, 7, 6);
+            ctx.fillStyle = flashWhite ? '#ffffff' : '#16a34a';
+            ctx.fillRect(-8, -8, 16, 17);
+            // Kafa ve klasik Creeper yüzü
+            ctx.fillStyle = flashWhite ? '#ffffff' : '#22c55e';
+            ctx.fillRect(-9, -20, 18, 14);
+            ctx.fillStyle = '#052e16';
+            ctx.fillRect(-6, -16, 4, 4);
+            ctx.fillRect(2, -16, 4, 4);
+            ctx.fillRect(-3, -12, 6, 4);
+            ctx.fillRect(-5, -10, 2, 4);
+            ctx.fillRect(3, -10, 2, 4);
+        }
+
+        // Düşman Can Çubuğu
+        if (e.hp < e.maxHp) {
+            const bw = e.radius * 2.2;
+            ctx.fillStyle = '#111';
+            ctx.fillRect(-bw / 2, -e.radius - 16, bw, 5);
+            ctx.fillStyle = e.type === 'boss' ? '#facc15' : '#ef4444';
+            ctx.fillRect(-bw / 2, -e.radius - 16, bw * Math.max(0, e.hp / e.maxHp), 5);
+        }
+        ctx.restore();
+    }
+
+    // 12. Oklar
+    ctx.fillStyle = '#fef08a';
+    for (const a of arrows) ctx.fillRect(a.x - 3, a.y - 3, 6, 6);
+    ctx.fillStyle = '#38bdf8';
+    for (const a of turretArrows) ctx.fillRect(a.x - 3, a.y - 3, 6, 6);
+
+    // 13. Detaylı Oyuncu (Alex) + Kılıç Savurma Efekti
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    const pWalk = Math.sin(player.walkCycle) * 3;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(-14, 13, 28, 6);
+
+    // Pantolon ve Çizmeler
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(-8, 8 + pWalk * 0.5, 7, 8);
+    ctx.fillRect(1, 8 - pWalk * 0.5, 7, 8);
+
+    // Yeşil Tunik Gövde
+    ctx.fillStyle = player.hurtFlashTimer > 0 ? '#ffffff' : '#22c55e';
+    ctx.fillRect(-11, -5, 22, 15);
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-11, -5, 22, 15);
+
+    // Turuncu Saç ve Yüz
+    ctx.fillStyle = player.hurtFlashTimer > 0 ? '#ffffff' : '#ea580c';
+    ctx.fillRect(-11, -20, 22, 16);
+    ctx.fillStyle = '#fed7aa';
+    ctx.fillRect(-8, -14, 16, 10);
+    // Saç Perçemi ve Yeşil Gözler
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(-8, -14, 5, 3);
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(-6, -10, 3, 3);
+    ctx.fillRect(3, -10, 3, 3);
+
+    // Kılıç
+    const sword = SWORD_TIERS[upgrades.swordTier];
+    const swingOffset = player.swingTimer > 0 ? Math.sin((player.swingTimer / player.swingDuration) * Math.PI) * 1.4 - 0.7 : 0;
+    ctx.rotate(player.angle + swingOffset);
+    ctx.fillStyle = sword.color;
+    ctx.fillRect(12, -3, 25, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(13, -2, 22, 2);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(8, -6, 5, 12);
+
+    if (player.swingTimer > 0) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 44, -0.65, 0.65);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    // 14. Oyuncunun Üstünde Piksel-Art Minecraft Kalp Barı (10 Kalp / 20 HP + Altın Zırh Kalpleri)
+    const heartSpacing = 21;
+    const totalBarW = 10 * heartSpacing;
+    const startHeartX = player.x - totalBarW / 2;
+    const baseHeartY = player.y - 46;
+    const lowHpShake = player.hp <= 4 ? (Math.sin(now * 0.05) * 1.5) : 0;
+
+    for (let i = 0; i < 10; i++) {
+        const hpVal = player.hp - i * 2;
+        const state = hpVal >= 2 ? 2 : (hpVal === 1 ? 1 : 0);
+        drawMinecraftHeart(startHeartX + i * heartSpacing, baseHeartY + lowHpShake, state, false, player.hurtFlashTimer > 0);
+    }
+    if (player.armor > 0) {
+        const armorHearts = Math.ceil(player.armor / 2);
+        for (let i = 0; i < armorHearts; i++) {
+            const aVal = player.armor - i * 2;
+            const aState = aVal >= 2 ? 2 : 1;
+            drawMinecraftHeart(startHeartX + i * heartSpacing, baseHeartY - 22, aState, true, false);
+        }
+    }
+
+    // 15. Parçacıklar
+    for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+
+    ctx.restore();
+}
+
+function gameLoop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+    lastTime = timestamp;
+    update(dt);
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function renderShop() {
+    document.getElementById('shop-emeralds').textContent = inventory.emeralds;
+    const lootItems = [
+        { key: 'wheat', name: '🌾 Buğday', price: 2 },
+        { key: 'oakLoot', name: '🪵 Meşe Odunu', price: 2 },
+        { key: 'flesh', name: '🥩 Çürük Et', price: 3 },
+        { key: 'bone', name: '🦴 Kemik', price: 4 },
+        { key: 'gunpowder', name: '💥 Barut', price: 5 }
+    ];
+    document.getElementById('loot-sell-list').innerHTML = lootItems.map(item => `
+        <button class="pill-btn" onclick="sellSingleLoot('${item.key}', ${item.price})">
+            ${item.name}: ${inventory[item.key]} (+${item.price}💎)
+        </button>
+    `).join('');
+
+    const nextFence = FENCE_TIERS[upgrades.fenceTier + 1];
+    const nextSword = SWORD_TIERS[upgrades.swordTier + 1];
+    const armorCost = 8 + upgrades.armorTier * 6;
+    const turretCost = 15 + upgrades.turrets * 12;
+
+    document.getElementById('upgrades-list').innerHTML = `
+        <div class="shop-card">
+            <h4>🛡️ Çit & Sur Geliştir</h4>
+            <div>Mevcut: ${FENCE_TIERS[upgrades.fenceTier].name}</div>
+            ${nextFence
+                ? `<button class="mc-btn emerald" onclick="buyUpgrade('fence', ${nextFence.cost})">${nextFence.name} (${nextFence.cost}💎)</button>`
+                : `<div style="color:#facc15;">MAKSİMUM SEVİYE</div>`}
+        </div>
+        <div class="shop-card">
+            <h4>⚔️ Kılıç Geliştir</h4>
+            <div>Mevcut: ${SWORD_TIERS[upgrades.swordTier].name}</div>
+            ${nextSword
+                ? `<button class="mc-btn emerald" onclick="buyUpgrade('sword', ${nextSword.cost})">${nextSword.name} (${nextSword.cost}💎)</button>`
+                : `<div style="color:#facc15;">MAKSİMUM SEVİYE</div>`}
+        </div>
+        <div class="shop-card">
+            <h4>💛 Altın Zırh Kalbi</h4>
+            <div>Seviye: ${upgrades.armorTier} / 3</div>
+            ${upgrades.armorTier < 3
+                ? `<button class="mc-btn emerald" onclick="buyUpgrade('armor', ${armorCost})">+3 Altın Can (${armorCost}💎)</button>`
+                : `<div style="color:#facc15;">MAKSİMUM SEVİYE</div>`}
+        </div>
+        <div class="shop-card">
+            <h4>🏹 Otomatik Okçu Kulesi</h4>
+            <div>Aktif Kule: ${upgrades.turrets} / 2</div>
+            ${upgrades.turrets < 2
+                ? `<button class="mc-btn emerald" onclick="buyUpgrade('turret', ${turretCost})">Kule Kur (${turretCost}💎)</button>`
+                : `<div style="color:#facc15;">MAKSİMUM SEVİYE</div>`}
+        </div>
+        <div class="shop-card">
+            <h4>🎒 İkmal Paketi</h4>
+            <div>+3 Ekmek & +6 Odun</div>
+            <button class="mc-btn emerald" onclick="buyUpgrade('supplies', 4)">Satın Al (4💎)</button>
+        </div>
+    `;
+}
+
+function sellSingleLoot(key, price) {
+    if (inventory[key] > 0) {
+        inventory[key]--;
+        inventory.emeralds += price;
+        AudioEngine.emeraldGain();
+        renderShop();
+        updateTopHUD();
+    }
+}
+
+function sellAllLoot() {
+    let gained = 0;
+    gained += inventory.wheat * 2; inventory.wheat = 0;
+    gained += inventory.oakLoot * 2; inventory.oakLoot = 0;
+    gained += inventory.flesh * 3; inventory.flesh = 0;
+    gained += inventory.bone * 4; inventory.bone = 0;
+    gained += inventory.gunpowder * 5; inventory.gunpowder = 0;
+    if (gained > 0) {
+        inventory.emeralds += gained;
+        AudioEngine.emeraldGain();
+        showToast(`+${gained} Zümrüt Kazanıldı!`);
+        renderShop();
+        updateTopHUD();
+    }
+}
+
+function buyUpgrade(type, cost) {
+    if (inventory.emeralds < cost) {
+        showToast('Yetersiz Zümrüt!');
+        return;
+    }
+    inventory.emeralds -= cost;
+    AudioEngine.emeraldGain();
+
+    if (type === 'fence') {
+        upgrades.fenceTier++;
+        const spec = FENCE_TIERS[upgrades.fenceTier];
+        for (const f of fences) {
+            f.maxHp = spec.hp;
+            f.hp = spec.hp;
+        }
+    } else if (type === 'sword') {
+        upgrades.swordTier++;
+    } else if (type === 'armor') {
+        upgrades.armorTier++;
+        player.armor = upgrades.armorTier * 3;
+    } else if (type === 'turret') {
+        upgrades.turrets++;
+    } else if (type === 'supplies') {
+        player.bread += 3;
+        player.wood += 6;
+        updateHotbarUI();
+    }
+    renderShop();
+    updateTopHUD();
+}
+
+function quitToMenu() {
+    gameState = 'START';
+    document.getElementById('pause-screen').style.display = 'none';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('merchant-screen').style.display = 'none';
+    document.getElementById('level-complete-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'flex';
+}
+
+function triggerGameOver(title, desc) {
+    gameState = 'GAMEOVER';
+    document.getElementById('gameover-title').textContent = title;
+    document.getElementById('gameover-desc').textContent = desc;
+    document.getElementById('final-wave').textContent = `${currentLevel} / ${MAX_LEVELS}`;
+    document.getElementById('final-kills').textContent = kills;
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('gameover-screen').style.display = 'flex';
+}
+
+// Canvas Boyutlandırma
+function resizeCanvas() {
+    const container = document.getElementById('game-container');
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    const aspect = WORLD_W / WORLD_H;
+
+    let displayW = cw;
+    let displayH = cw / aspect;
+    if (displayH > ch) {
+        displayH = ch;
+        displayW = ch * aspect;
+    }
+
+    canvas.width = renderResW;
+    canvas.height = renderResH;
+    canvas.style.width = `${displayW}px`;
+    canvas.style.height = `${displayH}px`;
+    ctx.setTransform(renderResW / WORLD_W, 0, 0, renderResH / WORLD_H, 0, 0);
+}
+
+// Giriş Olayları
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Space') performAttack();
+    if (e.code === 'KeyE') eatBread();
+    if (e.code === 'KeyF') repairNearestFence();
+    if (e.code === 'KeyB') toggleMerchant();
+    if (e.code === 'Escape') togglePause();
+    if (e.code === 'Digit1') selectSlot(0);
+    if (e.code === 'Digit2') selectSlot(1);
+    if (e.code === 'Digit3') selectSlot(2);
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+    mouse.y = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+});
+canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0) performAttack();
+    if (e.button === 2) repairNearestFence();
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Mobil Buton Bağlantıları
+function bindHoldBtn(id, keyCode) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyCode] = true; });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyCode] = false; });
+}
+bindHoldBtn('btn-up', 'KeyW');
+bindHoldBtn('btn-down', 'KeyS');
+bindHoldBtn('btn-left', 'KeyA');
+bindHoldBtn('btn-right', 'KeyD');
+document.getElementById('btn-attack')?.addEventListener('click', performAttack);
+document.getElementById('btn-eat')?.addEventListener('click', eatBread);
+document.getElementById('btn-repair')?.addEventListener('click', repairNearestFence);
+
+window.onload = function () {
+    initSensitivityControls();
+    renderLevelSelectGrid();
+    buildWorld();
+    resizeCanvas();
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
